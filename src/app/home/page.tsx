@@ -25,7 +25,6 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "next/navigation";
 import "@/i18n";
-import BgSakuraFubuki from "@/components/BgSakuraFubuki";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useHistory } from "@/contexts/HistoryContext";
 import { useTheme } from "@/hooks/useTheme";
@@ -155,30 +154,12 @@ export default function HomePage() {
   const [isInstallingSidecar, setIsInstallingSidecar] = useState(false);
   const [autostartEnabled, setAutostartEnabled] = useState(false);
   const [isTogglingAutostart, setIsTogglingAutostart] = useState(false);
-  const [sakuraPhase, setSakuraPhase] = useState<"off" | "emit" | "fade">(
-    "off",
-  );
-  const [sakuraRun, setSakuraRun] = useState(0);
   const refs = useRef<{
     time?: NodeJS.Timeout;
     sync?: NodeJS.Timeout;
     cd?: NodeJS.Timeout;
-    sakura?: NodeJS.Timeout;
     syncing?: boolean;
   }>({});
-
-  const triggerSakuraBurst = () => {
-    const roll = Math.random();
-    const hit = roll < 0.25;
-    console.log(
-      `[sakura] roll=${roll.toFixed(3)} ${hit ? "HIT" : "miss"} (need < 0.25)`,
-    );
-    if (!hit) return;
-    if (refs.current.sakura) clearTimeout(refs.current.sakura);
-    setSakuraRun((n) => n + 1);
-    setSakuraPhase("emit");
-    refs.current.sakura = setTimeout(() => setSakuraPhase("fade"), 60000);
-  };
 
   const query = async (srv: string) => {
     if (!srv.trim() || refs.current.syncing) return;
@@ -244,7 +225,6 @@ export default function HomePage() {
       setIsQuerying(false);
       refs.current.syncing = false;
       setCountdown(60);
-      triggerSakuraBurst();
     }
   };
 
@@ -339,7 +319,6 @@ export default function HomePage() {
     window.addEventListener("resize", checkSize);
     return () => {
       clearInterval(refs.current.time);
-      if (refs.current.sakura) clearTimeout(refs.current.sakura);
       window.removeEventListener("resize", checkSize);
     };
   }, []);
@@ -434,16 +413,6 @@ export default function HomePage() {
         }`}
       >
         <div className="relative z-10 flex flex-1 flex-col items-center justify-center overflow-hidden text-center">
-          {sakuraPhase !== "off" && (
-            <BgSakuraFubuki
-              key={sakuraRun}
-              className="z-20"
-              capacity={100}
-              particleSize={{ width: 1.05, height: 1.5 }}
-              emit={sakuraPhase === "emit"}
-              onComplete={() => setSakuraPhase("off")}
-            />
-          )}
           <div className="relative z-30 flex w-full flex-col items-center px-2">
             <div
               className="flex w-full items-baseline justify-center whitespace-nowrap font-mono font-bold leading-none"
@@ -514,16 +483,6 @@ export default function HomePage() {
           isDark ? "" : "light-glass"
         }`}
       >
-        {sakuraPhase !== "off" && (
-          <BgSakuraFubuki
-            key={sakuraRun}
-            className="z-20"
-            capacity={100}
-            particleSize={{ width: 1.05, height: 1.5 }}
-            emit={sakuraPhase === "emit"}
-            onComplete={() => setSakuraPhase("off")}
-          />
-        )}
         <div className="relative z-30 flex flex-col items-center">
           <div className="flex items-baseline justify-center font-mono">
             <Digit
