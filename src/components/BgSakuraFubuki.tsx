@@ -216,7 +216,21 @@ export default function BgSakuraFubuki({
     };
     scene.registerBeforeRender(beforeRender);
 
-    engine.runRenderLoop(() => scene.render());
+    const renderLoop = () => scene.render();
+    engine.runRenderLoop(renderLoop);
+
+    // A decoration must not keep painting while nobody can see it: the app is
+    // routinely left running in the background, and a 60 s particle storm plus
+    // a DoF/bloom pipeline on a hidden window is pure GPU burn.
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        engine.stopRenderLoop(renderLoop);
+        return;
+      }
+      engine.stopRenderLoop(renderLoop);
+      engine.runRenderLoop(renderLoop);
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
 
     const fpsInterval = window.setInterval(() => {
       setFps(Math.floor(engine.getFps() || 0));
@@ -227,6 +241,7 @@ export default function BgSakuraFubuki({
 
     return () => {
       disposed = true;
+      document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("resize", handleResize);
       window.clearInterval(fpsInterval);
       scene.unregisterBeforeRender(beforeRender);
