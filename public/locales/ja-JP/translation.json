@@ -95,7 +95,8 @@
     },
     "systemTime": "システム時刻",
     "syncing": "同期中...",
-    "autostart": "自動起動"
+    "autostart": "自動起動",
+    "sakura": "桜エフェクト"
   },
   "history": {
     "title": "履歴分析",

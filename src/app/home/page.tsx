@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   TrendingUp,
   Power,
+  Sparkles,
 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
@@ -69,6 +70,9 @@ const TABS = [
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
+
+/// Off unless the user asks for it: the burst is a flourish, not a feature.
+const SAKURA_KEY = "sakuraEnabled";
 
 const fmtS = (ms: number) => `${(ms / 1000).toFixed(3)}s`;
 
@@ -155,10 +159,15 @@ export default function HomePage() {
   const [isInstallingSidecar, setIsInstallingSidecar] = useState(false);
   const [autostartEnabled, setAutostartEnabled] = useState(false);
   const [isTogglingAutostart, setIsTogglingAutostart] = useState(false);
+  const [sakuraEnabled, setSakuraEnabled] = useState(false);
   const [sakuraPhase, setSakuraPhase] = useState<"off" | "emit" | "fade">(
     "off",
   );
   const [sakuraRun, setSakuraRun] = useState(0);
+  // The switch as the sync interval reads it: that interval is built once per
+  // server, so its closure would otherwise hold the value from the render that
+  // created it.
+  const sakuraEnabledRef = useRef(false);
   const refs = useRef<{
     time?: NodeJS.Timeout;
     sync?: NodeJS.Timeout;
@@ -167,7 +176,18 @@ export default function HomePage() {
     syncing?: boolean;
   }>({});
 
+  const toggleSakura = () => {
+    const next = !sakuraEnabledRef.current;
+    sakuraEnabledRef.current = next;
+    setSakuraEnabled(next);
+    localStorage.setItem(SAKURA_KEY, next ? "1" : "0");
+    // Turned off with a storm on screen: let the petals already falling reach
+    // the bottom instead of vanishing.
+    if (!next) setSakuraPhase((phase) => (phase === "off" ? "off" : "fade"));
+  };
+
   const triggerSakuraBurst = () => {
+    if (!sakuraEnabledRef.current) return;
     const roll = Math.random();
     const hit = roll < 0.25;
     console.log(
@@ -330,6 +350,10 @@ export default function HomePage() {
       .then((v) => setVersion(`v${v}`))
       .catch(() => {});
     checkAutostartStatus();
+
+    const sakuraOn = localStorage.getItem(SAKURA_KEY) === "1";
+    sakuraEnabledRef.current = sakuraOn;
+    setSakuraEnabled(sakuraOn);
 
     // Enter compact (clock-only, full-bleed) when the viewport is too small
     // to comfortably fit the NTP detail panel below the time card.
@@ -960,6 +984,43 @@ export default function HomePage() {
                   }`}
                 >
                   {t("home.autostart")}
+                </span>
+              </div>
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer group">
+              <input
+                type="checkbox"
+                checked={sakuraEnabled}
+                onChange={toggleSakura}
+                className="sr-only"
+              />
+              <div
+                className={`relative w-8 h-4 rounded-full transition-colors ${
+                  sakuraEnabled
+                    ? "bg-pink-500"
+                    : isDark
+                      ? "bg-zinc-700"
+                      : "bg-zinc-300"
+                }`}
+              >
+                <div
+                  className={`absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white transition-transform ${
+                    sakuraEnabled ? "translate-x-4" : "translate-x-0"
+                  }`}
+                />
+              </div>
+              <div className="flex items-center gap-1">
+                <Sparkles
+                  className={`w-3 h-3 ${isDark ? "text-zinc-500 group-hover:text-zinc-400" : "text-zinc-500 group-hover:text-zinc-600"} transition-colors`}
+                />
+                <span
+                  className={`text-[10px] transition-colors ${
+                    isDark
+                      ? "text-zinc-500 group-hover:text-zinc-400"
+                      : "text-zinc-500 group-hover:text-zinc-600"
+                  }`}
+                >
+                  {t("home.sakura")}
                 </span>
               </div>
             </label>
